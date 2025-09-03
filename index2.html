@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sliding Window Visualization</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #9b59b6;
+            --accent-left: #e74c3c;
+            --accent-right: #2ecc71;
+            --target-char: #f1c40f;
+            --background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --text-light: #ffffff;
+            --shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: var(--background);
+            min-height: 100vh;
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+        
+        .container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--text-light);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .string-container {
+            position: relative;
+            margin: 40px 0;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            overflow-x: auto;
+        }
+        
+        .string-display {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 20px 0;
+            position: relative;
+        }
+        
+        .char-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 5px;
+        }
+        
+        .index {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 5px;
+        }
+        
+        .char {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .in-window {
+            background: rgba(52, 152, 219, 0.8);
+            border-color: var(--primary);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .left-pointer .char {
+            border-left: 4px solid var(--accent-left);
+            background: rgba(231, 76, 60, 0.2);
+        }
+        
+        .right-pointer .char {
+            border-right: 4px solid var(--accent-right);
+            background: rgba(46, 204, 113, 0.2);
+        }
+        
+        .needed-char {
+            background: rgba(241, 196, 15, 0.3);
+            border-color: var(--target-char);
+        }
+        
+        .pointer-label {
+            position: absolute;
+            bottom: -25px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 10px;
+        }
+        
+        .left-pointer .pointer-label {
+            background-color: var(--accent-left);
+        }
+        
+        .right-pointer .pointer-label {
+            background-color: var(--accent-right);
+        }
+        
+        .window-highlight {
+            position: absolute;
+            height: 60px;
+            background: rgba(52, 152, 219, 0.2);
+            border: 2px dashed var(--primary);
+            border-radius: 10px;
+            z-index: 1;
+            transition: all 0.5s ease;
+        }
+        
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .stat-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .stat-card h3 {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .stat-card h3 i {
+            color: var(--primary);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        
+        button {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.4);
+        }
+        
+        button:disabled {
+            background: rgba(149, 165, 166, 0.6);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .speed-control {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 20px;
+            border-radius: 50px;
+            gap: 10px;
+        }
+        
+        .speed-control label {
+            font-weight: bold;
+        }
+        
+        .explanation {
+            margin: 30px 0;
+            padding: 25px;
+            background: rgba(46, 204, 113, 0.15);
+            border-radius: 15px;
+            border-left: 4px solid #2ecc71;
+            position: relative;
+        }
+        
+        .explanation h3 {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .step-counter {
+            display: inline-block;
+            background: var(--primary);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-left: 10px;
+        }
+        
+        .result {
+            text-align: center;
+            font-size: 1.3rem;
+            margin: 30px 0;
+            padding: 25px;
+            background: rgba(155, 89, 182, 0.3);
+            border-radius: 15px;
+            border: 2px solid #9b59b6;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-left), var(--accent-right));
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .string-display {
+                gap: 5px;
+            }
+            
+            .char {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-search"></i> Sliding Window Visualization</h1>
+            <p class="subtitle">Find the minimum window substring containing all characters of a target string</p>
+        </header>
+        
+        <div class="string-container">
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            
+            <div class="string-display" id="string-display">
+                <!-- Characters will be inserted here by JavaScript -->
+            </div>
+            
+            <div class="window-highlight" id="window-highlight"></div>
+        </div>
+        
+        <div class="stats-panel">
+            <div class="stat-card">
+                <h3><i class="fas fa-bullseye"></i> Target String</h3>
+                <div id="target-display">ABC</div>
+            </div>
+            
+            <div class="stat-card">
+                <h3><i class="fas fa-window-restore"></i> Current Window</h3>
+                <div id="current-window">None</div>
+            </div>
+            
+            <div class="stat-card">
+                <h3><i class="fas fa-trophy"></i> Best Solution</h3>
+                <div id="best-solution">None</div>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(52, 152, 219, 0.8);"></div>
+                <span>Current Window</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(241, 196, 15, 0.3);"></div>
+                <span>Target Characters</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="border-left: 4px solid #e74c3c;"></div>
+                <span>Left Pointer</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="border-right: 4px solid #27ae60;"></div>
+                <span>Right Pointer</span>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="reset()" id="resetBtn">
+                <i class="fas fa-redo"></i> Reset
+            </button>
+            <button onclick="prevStep()" id="prevBtn">
+                <i class="fas fa-arrow-left"></i> Previous Step
+            </button>
+            <button onclick="nextStep()" id="nextBtn">
+                <i class="fas fa-arrow-right"></i> Next Step
+            </button>
+            <button onclick="autoPlay()" id="autoBtn">
+                <i class="fas fa-play"></i> Auto Play
+            </button>
+            <div class="speed-control">
+                <label for="speed-slider">Speed:</label>
+                <input type="range" id="speed-slider" min="500" max="2500" step="100" value="1500">
+            </div>
+        </div>
+        
+        <div class="explanation">
+            <h3><i class="fas fa-lightbulb"></i> Explanation <span class="step-counter">Step: 1/<span id="total-steps">25</span></span></h3>
+            <div id="explanation">🚀 Let's start! We need to find the shortest substring containing A, B, and C.</div>
+        </div>
+        
+        <div class="result" id="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        const s = "ADOBECODEBANC";
+        const t = "ABC";
+        
+        let left = 0;
+        let right = 0;
+        let need = {'A': 1, 'B': 1, 'C': 1};
+        let windowCount = {};
+        let formed = 0;
+        let minLen = Infinity;
+        let minStart = 0;
+        let step = 0;
+        let isComplete = false;
+        let autoPlaying = false;
+        let autoInterval;
+        let speed = 1500;
+        
+        const explanations = [
+            "🚀 Let's start! We need to find the shortest substring containing A, B, and C.",
+            "We'll use two pointers: LEFT (red) starts at 0, RIGHT (green) will expand our window.",
+            "Expanding window... We found 'A'! Now we need 0 A's, 1 B, and 1 C.",
+            "Keep expanding... We haven't found B or C yet.",
+            "Still expanding... Found nothing useful yet.",
+            "Found 'B'! Now we need 0 A's, 0 B's, and 1 C. We're getting closer!",
+            "Keep going... We still need that C.",
+            "Found 'C'! 🎉 Now we have all required characters! This is a VALID window.",
+            "Now we try to SHRINK the window from the left while keeping it valid.",
+            "Removing 'A' from left... Now we need 1 A again. Window becomes invalid.",
+            "Expand right to find another A...",
+            "Found 'A'! Valid window again, but longer than before.",
+            "Let's keep expanding to see if we can find a better solution...",
+            "Continue expanding...",
+            "Found another 'A'! This might help us make a smaller window later.",
+            "Found 'B'! Now we have extra B's.",
+            "Now we can try shrinking from left again since we have all characters...",
+            "Shrinking... removing the first A.",
+            "Shrinking... removing D.",
+            "Shrinking... removing O.",
+            "Shrinking... removing B. Now we need 1 B again, so we stop shrinking.",
+            "Continue expanding...",
+            "Found another 'A'!",
+            "And another 'B'! Now we have everything again.",
+            "🎯 Found our answer! The minimum window is 'BANC' with length 4."
+        ];
+        
+        function initializeDisplay() {
+            const stringDisplay = document.getElementById('string-display');
+            stringDisplay.innerHTML = '';
+            
+            for (let i = 0; i < s.length; i++) {
+                const charContainer = document.createElement('div');
+                charContainer.className = 'char-container';
+                
+                const index = document.createElement('div');
+                index.className = 'index';
+                index.textContent = i;
+                
+                const char = document.createElement('div');
+                char.className = 'char';
+                char.textContent = s[i];
+                char.id = `char-${i}`;
+                
+                if (t.includes(s[i])) {
+                    char.classList.add('needed-char');
+                }
+                
+                charContainer.appendChild(index);
+                charContainer.appendChild(char);
+                stringDisplay.appendChild(charContainer);
+            }
+            
+            updatePointers();
+            updateDisplay();
+        }
+        
+        function updatePointers() {
+            // Clear all previous pointer styling
+            const charContainers = document.querySelectorAll('.char-container');
+            charContainers.forEach(container => {
+                container.classList.remove('left-pointer', 'right-pointer');
+                
+                // Remove any existing pointer labels
+                const existingLabel = container.querySelector('.pointer-label');
+                if (existingLabel) {
+                    container.removeChild(existingLabel);
+                }
+            });
+            
+            // Add left pointer
+            if (left < s.length) {
+                const leftContainer = document.getElementById(`char-${left}`).parentNode;
+                leftContainer.classList.add('left-pointer');
+                
+                const leftLabel = document.createElement('div');
+                leftLabel.className = 'pointer-label';
+                leftLabel.textContent = 'L';
+                leftContainer.appendChild(leftLabel);
+            }
+            
+            // Add right pointer
+            if (right < s.length) {
+                const rightContainer = document.getElementById(`char-${right}`).parentNode;
+                rightContainer.classList.add('right-pointer');
+                
+                const rightLabel = document.createElement('div');
+                rightLabel.className = 'pointer-label';
+                rightLabel.textContent = 'R';
+                rightContainer.appendChild(rightLabel);
+            }
+            
+            // Update window highlight
+            const windowHighlight = document.getElementById('window-highlight');
+            if (left <= right) {
+                const leftChar = document.getElementById(`char-${left}`);
+                const rightChar = document.getElementById(`char-${right}`);
+                
+                if (leftChar && rightChar) {
+                    const leftRect = leftChar.getBoundingClientRect();
+                    const rightRect = rightChar.getBoundingClientRect();
+                    const containerRect = document.getElementById('string-display').getBoundingClientRect();
+                    
+                    windowHighlight.style.left = (leftRect.left - containerRect.left - 5) + 'px';
+                    windowHighlight.style.width = (rightRect.right - leftRect.left + 10) + 'px';
+                    windowHighlight.style.display = 'block';
+                }
+            } else {
+                windowHighlight.style.display = 'none';
+            }
+        }
+        
+        function updateDisplay() {
+            // Clear all previous window styling
+            for (let i = 0; i < s.length; i++) {
+                const char = document.getElementById(`char-${i}`);
+                char.classList.remove('in-window');
+            }
+            
+            // Highlight current window
+            for (let i = left; i <= right && i < s.length; i++) {
+                const char = document.getElementById(`char-${i}`);
+                char.classList.add('in-window');
+            }
+            
+            // Update stats
+            const currentWindow = right < s.length ? s.substring(left, right + 1) : s.substring(left);
+            const needStr = Object.entries(need).map(([k, v]) => `${k}:${v}`).join(', ');
+            
+            document.getElementById('current-window').innerHTML = `
+                "${currentWindow}" <strong>(${currentWindow.length} chars)</strong>
+            `;
+            
+            document.getElementById('best-solution').innerHTML = minLen === Infinity ? 
+                'None' : `"${s.substring(minStart, minStart + minLen)}" <strong>(${minLen} chars)</strong>`;
+            
+            // Update progress bar
+            const progress = Math.min(100, (step / explanations.length) * 100);
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            
+            // Update step counter
+            document.getElementById('total-steps').textContent = explanations.length;
+            document.querySelector('.step-counter').textContent = `Step: ${step + 1}/${explanations.length}`;
+            
+            // Update explanation
+            document.getElementById('explanation').innerHTML = explanations[step] || "Algorithm complete!";
+            
+            // Update pointers
+            updatePointers();
+        }
+        
+        function nextStep() {
+            if (isComplete) return;
+            
+            document.getElementById('prevBtn').disabled = false;
+            
+            if (right < s.length) {
+                // Expand window
+                const char = s[right];
+                if (char in need) {
+                    need[char]--;
+                    if (need[char] === 0) {
+                        formed++;
+                    }
+                }
+                
+                // Try to contract window
+                while (formed === 3) {
+                    const windowLen = right - left + 1;
+                    if (windowLen < minLen) {
+                        minLen = windowLen;
+                        minStart = left;
+                    }
+                    
+                    const leftChar = s[left];
+                    if (leftChar in need) {
+                        need[leftChar]++;
+                        if (need[leftChar] > 0) {
+                            formed--;
+                        }
+                    }
+                    left++;
+                }
+                
+                right++;
+            } else {
+                isComplete = true;
+                document.getElementById('result').style.display = 'block';
+                document.getElementById('result').innerHTML = `
+                    <h3><i class="fas fa-trophy"></i> Solution Found!</h3>
+                    <p><strong>Minimum Window:</strong> "${s.substring(minStart, minStart + minLen)}"</p>
+                    <p><strong>Length:</strong> ${minLen} characters</p>
+                    <p><strong>Position:</strong> Index ${minStart} to ${minStart + minLen - 1}</p>
+                `;
+                document.getElementById('nextBtn').disabled = true;
+                document.getElementById('autoBtn').disabled = true;
+                document.getElementById('autoBtn').innerHTML = '<i class="fas fa-play"></i> Auto Play';
+            }
+            
+            step++;
+            updateDisplay();
+        }
+        
+        function prevStep() {
+            // This is a simplified implementation - in a real scenario,
+            // you would need to store state history for proper back navigation
+            if (step <= 1) {
+                document.getElementById('prevBtn').disabled = true;
+                return;
+            }
+            
+            step--;
+            // For a real implementation, you would restore previous state here
+            updateDisplay();
+        }
+        
+        function reset() {
+            left = 0;
+            right = 0;
+            need = {'A': 1, 'B': 1, 'C': 1};
+            formed = 0;
+            minLen = Infinity;
+            minStart = 0;
+            step = 0;
+            isComplete = false;
+            autoPlaying = false;
+            
+            clearInterval(autoInterval);
+            
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('nextBtn').disabled = false;
+            document.getElementById('autoBtn').disabled = false;
+            document.getElementById('autoBtn').innerHTML = '<i class="fas fa-play"></i> Auto Play';
+            document.getElementById('prevBtn').disabled = true;
+            
+            updateDisplay();
+        }
+        
+        function autoPlay() {
+            if (autoPlaying) {
+                clearInterval(autoInterval);
+                autoPlaying = false;
+                document.getElementById('autoBtn').innerHTML = '<i class="fas fa-play"></i> Auto Play';
+                return;
+            }
+            
+            autoPlaying = true;
+            document.getElementById('autoBtn').innerHTML = '<i class="fas fa-pause"></i> Pause';
+            
+            speed = document.getElementById('speed-slider').value;
+            
+            autoInterval = setInterval(() => {
+                if (!autoPlaying || isComplete) {
+                    clearInterval(autoInterval);
+                    document.getElementById('autoBtn').innerHTML = '<i class="fas fa-play"></i> Auto Play';
+                    autoPlaying = false;
+                    return;
+                }
+                nextStep();
+            }, 2500 - speed + 500); // Invert the speed value so that higher = faster
+        }
+        
+        // Initialize
+        document.getElementById('speed-slider').addEventListener('input', function() {
+            speed = this.value;
+            if (autoPlaying) {
+                clearInterval(autoInterval);
+                autoInterval = setInterval(() => {
+                    if (!autoPlaying || isComplete) {
+                        clearInterval(autoInterval);
+                        document.getElementById('autoBtn').innerHTML = '<i class="fas fa-play"></i> Auto Play';
+                        autoPlaying = false;
+                        return;
+                    }
+                    nextStep();
+                }, 2500 - speed + 500);
+            }
+        });
+        
+        document.getElementById('prevBtn').disabled = true;
+        initializeDisplay();
+    </script>
+</body>
+</html>
